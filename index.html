@@ -3,24 +3,764 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Design Summit - Demo</title>
+<title>Concierge Agentic Controls - 3 Approaches</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-  background: #0a0a0a; color: #FAFAFA;
-  display: flex; align-items: center; justify-content: center;
-  min-height: 100vh; padding: 40px;
-}
-.container { text-align: center; max-width: 600px; }
-h1 { font-size: 32px; font-weight: 700; margin-bottom: 16px; }
-p { font-size: 16px; color: #71717A; line-height: 1.6; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e1e4e8; height: 100vh; overflow: hidden; }
+
+  /* Tab nav */
+  .tab-nav { display: flex; background: #161b22; border-bottom: 1px solid #30363d; position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+  .tab-btn { flex: 1; padding: 14px 16px; background: none; border: none; color: #8b949e; font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab-btn:hover { color: #c9d1d9; background: #1c2128; }
+  .tab-btn.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+
+  /* Layout */
+  .approach { display: none; height: 100vh; padding-top: 48px; }
+  .approach.active { display: flex; }
+
+  /* Fake app background */
+  .app-bg { flex: 1; background: #161b22; display: flex; align-items: center; justify-content: center; position: relative; }
+  .app-bg-label { color: #30363d; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; }
+
+  /* Concierge panel */
+  .concierge { width: 380px; height: 100%; background: #1c2128; border-left: 1px solid #30363d; display: flex; flex-direction: column; position: relative; }
+  .concierge-header { padding: 16px 20px; border-bottom: 1px solid #30363d; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .concierge-header h3 { font-size: 14px; font-weight: 600; color: #e1e4e8; }
+  .header-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; }
+
+  /* Chat area */
+  .chat-area { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+
+  /* Messages */
+  .msg { max-width: 90%; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user { align-self: flex-end; }
+  .msg.ai { align-self: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  .msg.user .msg-bubble { background: #1f6feb; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai .msg-bubble { background: #272d36; color: #c9d1d9; border-bottom-left-radius: 4px; }
+  .msg-label { font-size: 10px; color: #484f58; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .msg.user .msg-label { text-align: right; }
+
+  /* Input */
+  .chat-input-wrap { padding: 12px 16px; border-top: 1px solid #30363d; flex-shrink: 0; }
+  .chat-input { display: flex; gap: 8px; align-items: center; }
+  .chat-input input { flex: 1; background: #272d36; border: 1px solid #30363d; border-radius: 8px; padding: 10px 14px; color: #e1e4e8; font-size: 13px; outline: none; }
+  .chat-input input:focus { border-color: #58a6ff; }
+  .chat-input input::placeholder { color: #484f58; }
+  .send-btn { background: #1f6feb; border: none; border-radius: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; flex-shrink: 0; }
+  .send-btn:hover { background: #388bfd; }
+  .send-btn svg { width: 16px; height: 16px; }
+
+  /* Scenario buttons */
+  .scenarios { padding: 12px 16px; border-top: 1px solid #30363d; flex-shrink: 0; }
+  .scenarios-label { font-size: 10px; color: #484f58; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-weight: 600; }
+  .scenario-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .scenario-btn { background: #272d36; border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; color: #8b949e; font-size: 11px; cursor: pointer; transition: all 0.15s; }
+  .scenario-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+  .scenario-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ========== APPROACH 1: Inline Action Cards ========== */
+  .action-card { background: #272d36; border: 1px solid #30363d; border-radius: 10px; overflow: hidden; margin-top: 4px; animation: fadeIn 0.3s ease; }
+  .action-card-header { padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #30363d; }
+  .action-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .action-icon.email { background: rgba(56,139,253,0.15); color: #58a6ff; }
+  .action-icon.note { background: rgba(63,185,80,0.15); color: #3fb950; }
+  .action-icon.reminder { background: rgba(210,153,34,0.15); color: #d2992a; }
+  .action-card-type { font-size: 11px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; }
+  .action-card-body { padding: 12px 14px; font-size: 12px; color: #c9d1d9; line-height: 1.5; }
+  .action-card-body .field { margin-bottom: 6px; }
+  .action-card-body .field-label { color: #8b949e; font-size: 11px; }
+  .action-card-body .field-value { color: #e1e4e8; }
+  .action-card-actions { padding: 8px 14px 12px; display: flex; gap: 8px; }
+  .action-btn { padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .action-btn.confirm { background: #238636; color: #fff; }
+  .action-btn.confirm:hover { background: #2ea043; }
+  .action-btn.edit { background: #272d36; color: #8b949e; border: 1px solid #30363d; }
+  .action-btn.edit:hover { color: #c9d1d9; border-color: #484f58; }
+  .action-btn.dismiss { background: none; color: #484f58; border: none; }
+  .action-btn.dismiss:hover { color: #f85149; }
+
+  /* Completed state */
+  .action-card.completed { border-color: #238636; }
+  .action-card.completed .action-card-header { background: rgba(35,134,54,0.1); }
+  .action-card-status { font-size: 11px; color: #3fb950; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+  /* Auto-executed */
+  .auto-executed { background: rgba(63,185,80,0.08); border: 1px solid rgba(63,185,80,0.2); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #8b949e; display: flex; align-items: center; gap: 8px; }
+  .auto-executed .check { color: #3fb950; }
+
+  /* ========== APPROACH 2: Staging Area ========== */
+  .staging-area { background: #1c2128; border-top: 1px solid #30363d; flex-shrink: 0; overflow: hidden; max-height: 0; transition: max-height 0.35s ease, opacity 0.3s ease; opacity: 0; }
+  .staging-area.visible { max-height: 400px; opacity: 1; }
+  .staging-inner { padding: 16px 20px; }
+  .staging-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .staging-title { font-size: 12px; font-weight: 700; color: #58a6ff; text-transform: uppercase; letter-spacing: 0.5px; }
+  .staging-close { background: none; border: none; color: #484f58; cursor: pointer; font-size: 16px; }
+  .staging-close:hover { color: #f85149; }
+  .staging-content { background: #272d36; border: 1px solid #30363d; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  .staging-field { margin-bottom: 10px; }
+  .staging-field:last-child { margin-bottom: 0; }
+  .staging-field label { display: block; font-size: 11px; color: #8b949e; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .staging-field input, .staging-field textarea { width: 100%; background: #1c2128; border: 1px solid #30363d; border-radius: 6px; padding: 8px 10px; color: #e1e4e8; font-size: 12px; font-family: inherit; outline: none; resize: none; }
+  .staging-field input:focus, .staging-field textarea:focus { border-color: #58a6ff; }
+  .staging-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Staging inline reference */
+  .staging-ref { background: rgba(88,166,255,0.1); border: 1px solid rgba(88,166,255,0.2); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #58a6ff; display: flex; align-items: center; gap: 8px; cursor: default; }
+  .staging-ref .arrow { font-size: 10px; }
+
+  /* ========== APPROACH 3: Action Queue ========== */
+  .action-tray { background: #161b22; border-bottom: 1px solid #30363d; flex-shrink: 0; overflow: hidden; max-height: 0; transition: max-height 0.35s ease; }
+  .action-tray.visible { max-height: 300px; }
+  .tray-inner { padding: 12px 20px; }
+  .tray-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .tray-title { font-size: 11px; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tray-badge { background: #1f6feb; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+  .tray-tabs { display: flex; gap: 12px; margin-bottom: 10px; }
+  .tray-tab { font-size: 11px; color: #484f58; cursor: pointer; padding-bottom: 4px; border-bottom: 2px solid transparent; }
+  .tray-tab.active { color: #e1e4e8; border-bottom-color: #58a6ff; }
+  .tray-item { background: #272d36; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .tray-item-info { flex: 1; }
+  .tray-item-type { font-size: 10px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: 0.3px; }
+  .tray-item-desc { font-size: 12px; color: #c9d1d9; margin-top: 2px; }
+  .tray-item-actions { display: flex; gap: 6px; }
+  .tray-mini-btn { padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; }
+  .tray-mini-btn.approve { background: #238636; color: #fff; }
+  .tray-mini-btn.approve:hover { background: #2ea043; }
+  .tray-mini-btn.view { background: #272d36; border: 1px solid #30363d; color: #8b949e; }
+  .tray-mini-btn.view:hover { color: #c9d1d9; }
+  .tray-item.done { opacity: 0.5; }
+  .tray-item.done .tray-item-type { color: #3fb950; }
+
+  /* Queue chip in chat */
+  .queue-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(88,166,255,0.1); border: 1px solid rgba(88,166,255,0.2); border-radius: 5px; padding: 3px 8px; font-size: 11px; color: #58a6ff; cursor: pointer; margin-top: 6px; }
+  .queue-chip:hover { background: rgba(88,166,255,0.2); }
+
+  /* Toggle for auto-execute */
+  .auto-config { padding: 10px 20px; border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 8px; }
+  .auto-config-label { font-size: 11px; color: #8b949e; }
+  .toggle { width: 32px; height: 18px; border-radius: 9px; background: #30363d; position: relative; cursor: pointer; transition: background 0.2s; }
+  .toggle.on { background: #238636; }
+  .toggle::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #e1e4e8; top: 2px; left: 2px; transition: left 0.2s; }
+  .toggle.on::after { left: 16px; }
+
+  /* Typing indicator */
+  .typing { display: flex; gap: 4px; padding: 10px 14px; }
+  .typing span { width: 6px; height: 6px; background: #484f58; border-radius: 50%; animation: typingDot 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDot { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #272d36; border: 1px solid #30363d; border-radius: 10px; padding: 12px 20px; font-size: 13px; color: #e1e4e8; display: flex; align-items: center; gap: 10px; transition: transform 0.3s ease; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .toast.visible { transform: translateX(-50%) translateY(0); }
+  .toast-undo { color: #58a6ff; cursor: pointer; font-weight: 600; font-size: 12px; }
+  .toast-undo:hover { text-decoration: underline; }
+
+  /* Description panel */
+  .approach-desc { position: absolute; top: 16px; left: 24px; background: #272d36; border: 1px solid #30363d; border-radius: 10px; padding: 16px 20px; max-width: 360px; z-index: 10; }
+  .approach-desc h2 { font-size: 16px; color: #e1e4e8; margin-bottom: 6px; }
+  .approach-desc p { font-size: 12px; color: #8b949e; line-height: 1.5; }
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>Design Summit Demo</h1>
-  <p>This space is ready for live prototyping.</p>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab(0)">A: Inline Cards</button>
+  <button class="tab-btn" onclick="switchTab(1)">B: Staging Area</button>
+  <button class="tab-btn" onclick="switchTab(2)">C: Action Queue</button>
 </div>
+
+<!-- ==================== APPROACH 1: INLINE ACTION CARDS ==================== -->
+<div class="approach active" id="approach-0">
+  <div class="app-bg">
+    <span class="app-bg-label">Submission Detail View</span>
+    <div class="approach-desc">
+      <h2>A: Inline Action Cards</h2>
+      <p>Actions appear as structured cards in the chat. Confirm, edit, or dismiss right in the conversation. Low-risk actions auto-execute with a subtle confirmation.</p>
+    </div>
+  </div>
+  <div class="concierge" id="panel-0">
+    <div class="concierge-header">
+      <h3>Concierge</h3>
+      <div class="header-dot"></div>
+    </div>
+    <div class="chat-area" id="chat-0">
+      <div class="msg ai">
+        <div class="msg-label">Concierge</div>
+        <div class="msg-bubble">I'm looking at the Acme Corp submission. What would you like to do?</div>
+      </div>
+    </div>
+    <div class="scenarios" id="scenarios-0">
+      <div class="scenarios-label">Try a scenario</div>
+      <div class="scenario-btns">
+        <button class="scenario-btn" onclick="runScenario(0, 'email')">Send email</button>
+        <button class="scenario-btn" onclick="runScenario(0, 'note')">Create note</button>
+        <button class="scenario-btn" onclick="runScenario(0, 'reminder')">Set reminder</button>
+        <button class="scenario-btn" onclick="runScenario(0, 'reset')">Reset</button>
+      </div>
+    </div>
+    <div class="chat-input-wrap">
+      <div class="chat-input">
+        <input type="text" placeholder="Ask the concierge..." id="input-0" onkeydown="if(event.key==='Enter')handleFreeType(0)">
+        <button class="send-btn" onclick="handleFreeType(0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APPROACH 2: STAGING AREA ==================== -->
+<div class="approach" id="approach-1">
+  <div class="app-bg">
+    <span class="app-bg-label">Submission Detail View</span>
+    <div class="approach-desc">
+      <h2>B: Staging Area</h2>
+      <p>Chat stays conversational. When an action is proposed, a staging panel slides up for review and editing. Clear separation between talking and doing.</p>
+    </div>
+  </div>
+  <div class="concierge" id="panel-1">
+    <div class="concierge-header">
+      <h3>Concierge</h3>
+      <div class="header-dot"></div>
+    </div>
+    <div class="chat-area" id="chat-1">
+      <div class="msg ai">
+        <div class="msg-label">Concierge</div>
+        <div class="msg-bubble">I'm looking at the Acme Corp submission. What would you like to do?</div>
+      </div>
+    </div>
+    <div class="staging-area" id="staging-1">
+      <!-- Staging content injected here -->
+    </div>
+    <div class="scenarios" id="scenarios-1">
+      <div class="scenarios-label">Try a scenario</div>
+      <div class="scenario-btns">
+        <button class="scenario-btn" onclick="runScenario(1, 'email')">Send email</button>
+        <button class="scenario-btn" onclick="runScenario(1, 'note')">Create note</button>
+        <button class="scenario-btn" onclick="runScenario(1, 'reminder')">Set reminder</button>
+        <button class="scenario-btn" onclick="runScenario(1, 'reset')">Reset</button>
+      </div>
+    </div>
+    <div class="chat-input-wrap">
+      <div class="chat-input">
+        <input type="text" placeholder="Ask the concierge..." id="input-1" onkeydown="if(event.key==='Enter')handleFreeType(1)">
+        <button class="send-btn" onclick="handleFreeType(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APPROACH 3: ACTION QUEUE ==================== -->
+<div class="approach" id="approach-2">
+  <div class="app-bg">
+    <span class="app-bg-label">Submission Detail View</span>
+    <div class="approach-desc">
+      <h2>C: Action Queue</h2>
+      <p>Actions queue in a persistent tray. Batch-review, approve individually, or configure low-risk actions to auto-execute. More oversight, more control.</p>
+    </div>
+  </div>
+  <div class="concierge" id="panel-2">
+    <div class="concierge-header">
+      <h3>Concierge</h3>
+      <div class="header-dot"></div>
+    </div>
+    <div class="action-tray" id="tray-2">
+      <div class="tray-inner">
+        <div class="tray-header">
+          <span class="tray-title">Action Queue</span>
+          <span class="tray-badge" id="tray-badge-2">0</span>
+        </div>
+        <div class="tray-tabs">
+          <span class="tray-tab active" onclick="switchTrayTab(this, 'pending')">Pending</span>
+          <span class="tray-tab" onclick="switchTrayTab(this, 'done')">Completed</span>
+        </div>
+        <div id="tray-items-2">
+          <div style="font-size:12px;color:#484f58;padding:8px 0;">No pending actions</div>
+        </div>
+      </div>
+    </div>
+    <div class="auto-config" id="autoconfig-2">
+      <div class="toggle" id="auto-toggle" onclick="toggleAuto(this)"></div>
+      <span class="auto-config-label">Auto-execute low-risk actions (reminders, bookmarks)</span>
+    </div>
+    <div class="chat-area" id="chat-2">
+      <div class="msg ai">
+        <div class="msg-label">Concierge</div>
+        <div class="msg-bubble">I'm looking at the Acme Corp submission. What would you like to do?</div>
+      </div>
+    </div>
+    <div class="scenarios" id="scenarios-2">
+      <div class="scenarios-label">Try a scenario</div>
+      <div class="scenario-btns">
+        <button class="scenario-btn" onclick="runScenario(2, 'email')">Send email</button>
+        <button class="scenario-btn" onclick="runScenario(2, 'note')">Create note</button>
+        <button class="scenario-btn" onclick="runScenario(2, 'reminder')">Set reminder</button>
+        <button class="scenario-btn" onclick="runScenario(2, 'reset')">Reset</button>
+      </div>
+    </div>
+    <div class="chat-input-wrap">
+      <div class="chat-input">
+        <input type="text" placeholder="Ask the concierge..." id="input-2" onkeydown="if(event.key==='Enter')handleFreeType(2)">
+        <button class="send-btn" onclick="handleFreeType(2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <span id="toast-msg"></span>
+  <span class="toast-undo" onclick="hideToast()">Undo</span>
+</div>
+
+<script>
+// ============ SHARED ============
+function switchTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.querySelectorAll('.approach').forEach((a,i) => a.classList.toggle('active', i===idx));
+}
+
+function addMsg(panelIdx, who, text) {
+  const chat = document.getElementById(`chat-${panelIdx}`);
+  const div = document.createElement('div');
+  div.className = `msg ${who}`;
+  div.innerHTML = `<div class="msg-label">${who === 'user' ? 'You' : 'Concierge'}</div><div class="msg-bubble">${text}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addTyping(panelIdx) {
+  const chat = document.getElementById(`chat-${panelIdx}`);
+  const div = document.createElement('div');
+  div.className = 'msg ai typing-msg';
+  div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function removeTyping(panelIdx) {
+  const el = document.querySelector(`#chat-${panelIdx} .typing-msg`);
+  if (el) el.remove();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('visible');
+  setTimeout(() => t.classList.remove('visible'), 4000);
+}
+
+function hideToast() {
+  document.getElementById('toast').classList.remove('visible');
+}
+
+function handleFreeType(panelIdx) {
+  const input = document.getElementById(`input-${panelIdx}`);
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addMsg(panelIdx, 'user', text);
+
+  // Simple keyword matching to trigger scenarios
+  const lower = text.toLowerCase();
+  if (lower.includes('email') || lower.includes('send') || lower.includes('reach out') || lower.includes('broker')) {
+    setTimeout(() => runScenario(panelIdx, 'email'), 600);
+  } else if (lower.includes('note') || lower.includes('write down') || lower.includes('document')) {
+    setTimeout(() => runScenario(panelIdx, 'note'), 600);
+  } else if (lower.includes('remind') || lower.includes('follow') || lower.includes('tomorrow')) {
+    setTimeout(() => runScenario(panelIdx, 'reminder'), 600);
+  } else {
+    const typing = addTyping(panelIdx);
+    setTimeout(() => {
+      removeTyping(panelIdx);
+      addMsg(panelIdx, 'ai', "I can help with that. Try asking me to send an email, create a note, or set a reminder to see the action flows.");
+    }, 1200);
+  }
+}
+
+function resetPanel(panelIdx) {
+  const chat = document.getElementById(`chat-${panelIdx}`);
+  chat.innerHTML = `<div class="msg ai"><div class="msg-label">Concierge</div><div class="msg-bubble">I'm looking at the Acme Corp submission. What would you like to do?</div></div>`;
+  if (panelIdx === 1) {
+    document.getElementById('staging-1').classList.remove('visible');
+    document.getElementById('staging-1').innerHTML = '';
+  }
+  if (panelIdx === 2) {
+    const tray = document.getElementById('tray-2');
+    tray.classList.remove('visible');
+    document.getElementById('tray-items-2').innerHTML = '<div style="font-size:12px;color:#484f58;padding:8px 0;">No pending actions</div>';
+    document.getElementById('tray-badge-2').textContent = '0';
+    queueItems = [];
+  }
+}
+
+// ============ APPROACH 1: INLINE CARDS ============
+function runScenario(panelIdx, type) {
+  if (type === 'reset') return resetPanel(panelIdx);
+  if (panelIdx === 0) inlineScenario(type);
+  if (panelIdx === 1) stagingScenario(type);
+  if (panelIdx === 2) queueScenario(type);
+}
+
+function inlineScenario(type) {
+  const p = 0;
+  if (type === 'email') {
+    addMsg(p, 'user', 'Send a follow-up email to the broker about the missing loss runs.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', "I've drafted an email to Sarah Chen at Marsh. Take a look:");
+      setTimeout(() => addInlineCard(p, {
+        type: 'email',
+        icon: 'email',
+        fields: [
+          { label: 'To', value: 'sarah.chen@marsh.com' },
+          { label: 'Subject', value: 'Missing loss runs - Acme Corp renewal' },
+          { label: 'Body', value: 'Hi Sarah, following up on the Acme Corp renewal. We\'re still missing the 5-year loss runs needed to complete our review. Could you send those over at your earliest convenience? Thanks!' }
+        ]
+      }), 400);
+    }, 1500);
+  } else if (type === 'note') {
+    addMsg(p, 'user', 'Make a note that the broker mentioned pricing flexibility on the property layer.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', "I've drafted a note for this submission:");
+      setTimeout(() => addInlineCard(p, {
+        type: 'note',
+        icon: 'note',
+        fields: [
+          { label: 'Note', value: 'Broker (Sarah Chen) mentioned pricing flexibility on the property layer during call on 5/4. May be room to negotiate terms.' },
+          { label: 'Attached to', value: 'Acme Corp - 2026 Renewal' }
+        ]
+      }), 400);
+    }, 1200);
+  } else if (type === 'reminder') {
+    addMsg(p, 'user', 'Remind me to check back on this submission tomorrow morning.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      // Auto-execute for low-risk
+      const chat = document.getElementById('chat-0');
+      const div = document.createElement('div');
+      div.className = 'msg ai';
+      div.innerHTML = `<div class="msg-label">Concierge</div>
+        <div class="auto-executed">
+          <span class="check">&#10003;</span>
+          <span>Reminder set for <strong>tomorrow 9:00 AM</strong> - Review Acme Corp submission</span>
+        </div>`;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      showToast('Reminder set for tomorrow 9:00 AM');
+    }, 800);
+  }
+}
+
+function addInlineCard(panelIdx, data) {
+  const chat = document.getElementById(`chat-${panelIdx}`);
+  const card = document.createElement('div');
+  card.className = 'msg ai';
+  let fieldsHtml = data.fields.map(f => `<div class="field"><div class="field-label">${f.label}</div><div class="field-value">${f.value}</div></div>`).join('');
+  card.innerHTML = `
+    <div class="action-card" id="card-${Date.now()}">
+      <div class="action-card-header">
+        <div class="action-icon ${data.icon}">${data.type === 'email' ? '&#9993;' : data.type === 'note' ? '&#9998;' : '&#9200;'}</div>
+        <span class="action-card-type">${data.type === 'email' ? 'Draft Email' : data.type === 'note' ? 'New Note' : 'Reminder'}</span>
+      </div>
+      <div class="action-card-body">${fieldsHtml}</div>
+      <div class="action-card-actions">
+        <button class="action-btn confirm" onclick="confirmInlineCard(this)">Confirm &amp; Send</button>
+        <button class="action-btn edit" onclick="this.closest('.action-card-actions').querySelector('.confirm').textContent='Confirm & Send'; showToast('Editing not wired up in prototype')">Edit</button>
+        <button class="action-btn dismiss" onclick="dismissInlineCard(this)">Dismiss</button>
+      </div>
+    </div>`;
+  chat.appendChild(card);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function confirmInlineCard(btn) {
+  const card = btn.closest('.action-card');
+  const type = card.querySelector('.action-card-type').textContent;
+  card.classList.add('completed');
+  card.querySelector('.action-card-actions').remove();
+  const header = card.querySelector('.action-card-header');
+  const status = document.createElement('div');
+  status.className = 'action-card-status';
+  status.innerHTML = '&#10003; Sent';
+  header.appendChild(status);
+  showToast(`${type} executed successfully`);
+
+  // Follow-up message
+  setTimeout(() => {
+    addMsg(0, 'ai', 'Done. Anything else on this submission?');
+  }, 600);
+}
+
+function dismissInlineCard(btn) {
+  const card = btn.closest('.msg');
+  card.style.opacity = '0';
+  card.style.transform = 'translateY(-8px)';
+  card.style.transition = 'all 0.3s ease';
+  setTimeout(() => {
+    card.remove();
+    addMsg(0, 'ai', 'No problem, I\'ve discarded that. What else can I help with?');
+  }, 300);
+}
+
+// ============ APPROACH 2: STAGING AREA ============
+function stagingScenario(type) {
+  const p = 1;
+  if (type === 'email') {
+    addMsg(p, 'user', 'Send a follow-up email to the broker about the missing loss runs.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', "I've prepared an email for you. Review it in the staging area below.");
+      // Add staging ref in chat
+      const chat = document.getElementById('chat-1');
+      const ref = document.createElement('div');
+      ref.className = 'msg ai';
+      ref.innerHTML = '<div class="staging-ref"><span class="arrow">&#9660;</span> Email draft ready for review</div>';
+      chat.appendChild(ref);
+      chat.scrollTop = chat.scrollHeight;
+      // Show staging
+      showStaging('email');
+    }, 1500);
+  } else if (type === 'note') {
+    addMsg(p, 'user', 'Make a note that the broker mentioned pricing flexibility on the property layer.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', "I've drafted a note. Review and confirm below.");
+      const chat = document.getElementById('chat-1');
+      const ref = document.createElement('div');
+      ref.className = 'msg ai';
+      ref.innerHTML = '<div class="staging-ref"><span class="arrow">&#9660;</span> Note ready for review</div>';
+      chat.appendChild(ref);
+      chat.scrollTop = chat.scrollHeight;
+      showStaging('note');
+    }, 1200);
+  } else if (type === 'reminder') {
+    addMsg(p, 'user', 'Remind me to check back on this submission tomorrow morning.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', "Setting a reminder for you. Confirm the details below.");
+      const chat = document.getElementById('chat-1');
+      const ref = document.createElement('div');
+      ref.className = 'msg ai';
+      ref.innerHTML = '<div class="staging-ref"><span class="arrow">&#9660;</span> Reminder ready to set</div>';
+      chat.appendChild(ref);
+      chat.scrollTop = chat.scrollHeight;
+      showStaging('reminder');
+    }, 1000);
+  }
+}
+
+function showStaging(type) {
+  const staging = document.getElementById('staging-1');
+  let content = '';
+  if (type === 'email') {
+    content = `
+      <div class="staging-inner">
+        <div class="staging-header">
+          <span class="staging-title">Review Email</span>
+          <button class="staging-close" onclick="closeStaging()">&times;</button>
+        </div>
+        <div class="staging-content">
+          <div class="staging-field">
+            <label>To</label>
+            <input type="text" value="sarah.chen@marsh.com">
+          </div>
+          <div class="staging-field">
+            <label>Subject</label>
+            <input type="text" value="Missing loss runs - Acme Corp renewal">
+          </div>
+          <div class="staging-field">
+            <label>Body</label>
+            <textarea rows="4">Hi Sarah, following up on the Acme Corp renewal. We're still missing the 5-year loss runs needed to complete our review. Could you send those over at your earliest convenience? Thanks!</textarea>
+          </div>
+        </div>
+        <div class="staging-actions">
+          <button class="action-btn dismiss" onclick="closeStaging(); addMsg(1,'ai','Email discarded. What else?')">Cancel</button>
+          <button class="action-btn confirm" onclick="confirmStaging('Email sent to sarah.chen@marsh.com')">Send Email</button>
+        </div>
+      </div>`;
+  } else if (type === 'note') {
+    content = `
+      <div class="staging-inner">
+        <div class="staging-header">
+          <span class="staging-title">Review Note</span>
+          <button class="staging-close" onclick="closeStaging()">&times;</button>
+        </div>
+        <div class="staging-content">
+          <div class="staging-field">
+            <label>Attached to</label>
+            <input type="text" value="Acme Corp - 2026 Renewal">
+          </div>
+          <div class="staging-field">
+            <label>Note</label>
+            <textarea rows="3">Broker (Sarah Chen) mentioned pricing flexibility on the property layer during call on 5/4. May be room to negotiate terms.</textarea>
+          </div>
+        </div>
+        <div class="staging-actions">
+          <button class="action-btn dismiss" onclick="closeStaging(); addMsg(1,'ai','Note discarded.')">Cancel</button>
+          <button class="action-btn confirm" onclick="confirmStaging('Note saved to Acme Corp submission')">Save Note</button>
+        </div>
+      </div>`;
+  } else if (type === 'reminder') {
+    content = `
+      <div class="staging-inner">
+        <div class="staging-header">
+          <span class="staging-title">Set Reminder</span>
+          <button class="staging-close" onclick="closeStaging()">&times;</button>
+        </div>
+        <div class="staging-content">
+          <div class="staging-field">
+            <label>Remind me about</label>
+            <input type="text" value="Review Acme Corp submission">
+          </div>
+          <div class="staging-field">
+            <label>When</label>
+            <input type="text" value="Tomorrow, 9:00 AM CT">
+          </div>
+        </div>
+        <div class="staging-actions">
+          <button class="action-btn dismiss" onclick="closeStaging(); addMsg(1,'ai','Reminder cancelled.')">Cancel</button>
+          <button class="action-btn confirm" onclick="confirmStaging('Reminder set for tomorrow 9:00 AM')">Set Reminder</button>
+        </div>
+      </div>`;
+  }
+  staging.innerHTML = content;
+  // Force reflow then show
+  staging.offsetHeight;
+  staging.classList.add('visible');
+}
+
+function closeStaging() {
+  document.getElementById('staging-1').classList.remove('visible');
+}
+
+function confirmStaging(msg) {
+  closeStaging();
+  showToast(msg);
+  setTimeout(() => addMsg(1, 'ai', 'Done. Anything else on this submission?'), 400);
+}
+
+// ============ APPROACH 3: ACTION QUEUE ============
+let queueItems = [];
+let autoExecute = false;
+
+function toggleAuto(el) {
+  autoExecute = !autoExecute;
+  el.classList.toggle('on', autoExecute);
+}
+
+function switchTrayTab(el, tab) {
+  el.parentElement.querySelectorAll('.tray-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTray(tab);
+}
+
+function renderTray(filter = 'pending') {
+  const container = document.getElementById('tray-items-2');
+  const items = queueItems.filter(i => filter === 'pending' ? !i.done : i.done);
+  if (items.length === 0) {
+    container.innerHTML = `<div style="font-size:12px;color:#484f58;padding:8px 0;">No ${filter} actions</div>`;
+  } else {
+    container.innerHTML = items.map((item, idx) => `
+      <div class="tray-item ${item.done ? 'done' : ''}" data-idx="${queueItems.indexOf(item)}">
+        <div class="action-icon ${item.icon}" style="width:24px;height:24px;font-size:11px;">${item.iconChar}</div>
+        <div class="tray-item-info">
+          <div class="tray-item-type">${item.done ? '&#10003; ' : ''}${item.typeLabel}</div>
+          <div class="tray-item-desc">${item.desc}</div>
+        </div>
+        ${!item.done ? `<div class="tray-item-actions">
+          <button class="tray-mini-btn approve" onclick="approveQueueItem(${queueItems.indexOf(item)})">Approve</button>
+        </div>` : ''}
+      </div>`).join('');
+  }
+  const pending = queueItems.filter(i => !i.done).length;
+  document.getElementById('tray-badge-2').textContent = pending;
+}
+
+function approveQueueItem(idx) {
+  queueItems[idx].done = true;
+  renderTray('pending');
+  showToast(`${queueItems[idx].typeLabel} executed`);
+  setTimeout(() => addMsg(2, 'ai', `Done - ${queueItems[idx].desc.toLowerCase()}.`), 400);
+}
+
+function queueScenario(type) {
+  const p = 2;
+  const tray = document.getElementById('tray-2');
+
+  if (type === 'email') {
+    addMsg(p, 'user', 'Send a follow-up email to the broker about the missing loss runs.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', 'I\'ve drafted the email and added it to your action queue for review.');
+      const chat = document.getElementById('chat-2');
+      const chip = document.createElement('div');
+      chip.className = 'msg ai';
+      chip.innerHTML = '<div class="queue-chip" onclick="document.getElementById(\'tray-2\').classList.add(\'visible\')">&#9993; Email draft queued - Review</div>';
+      chat.appendChild(chip);
+      chat.scrollTop = chat.scrollHeight;
+
+      queueItems.push({ type: 'email', icon: 'email', iconChar: '&#9993;', typeLabel: 'Email', desc: 'Follow-up to Sarah Chen re: missing loss runs', done: false });
+      tray.classList.add('visible');
+      renderTray('pending');
+    }, 1500);
+  } else if (type === 'note') {
+    addMsg(p, 'user', 'Make a note about pricing flexibility on the property layer.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      addMsg(p, 'ai', 'Note drafted and queued.');
+      const chat = document.getElementById('chat-2');
+      const chip = document.createElement('div');
+      chip.className = 'msg ai';
+      chip.innerHTML = '<div class="queue-chip" onclick="document.getElementById(\'tray-2\').classList.add(\'visible\')">&#9998; Note queued - Review</div>';
+      chat.appendChild(chip);
+      chat.scrollTop = chat.scrollHeight;
+
+      queueItems.push({ type: 'note', icon: 'note', iconChar: '&#9998;', typeLabel: 'Note', desc: 'Broker mentioned pricing flexibility on property layer', done: false });
+      tray.classList.add('visible');
+      renderTray('pending');
+    }, 1200);
+  } else if (type === 'reminder') {
+    addMsg(p, 'user', 'Remind me to check back on this tomorrow.');
+    const typing = addTyping(p);
+    setTimeout(() => {
+      removeTyping(p);
+      if (autoExecute) {
+        addMsg(p, 'ai', 'Reminder auto-set for tomorrow 9:00 AM (low-risk action).');
+        queueItems.push({ type: 'reminder', icon: 'reminder', iconChar: '&#9200;', typeLabel: 'Reminder', desc: 'Review Acme Corp tomorrow 9:00 AM', done: true });
+        tray.classList.add('visible');
+        renderTray('pending');
+        showToast('Reminder auto-executed');
+      } else {
+        addMsg(p, 'ai', 'Reminder queued for your approval.');
+        const chat = document.getElementById('chat-2');
+        const chip = document.createElement('div');
+        chip.className = 'msg ai';
+        chip.innerHTML = '<div class="queue-chip" onclick="document.getElementById(\'tray-2\').classList.add(\'visible\')">&#9200; Reminder queued - Review</div>';
+        chat.appendChild(chip);
+        chat.scrollTop = chat.scrollHeight;
+
+        queueItems.push({ type: 'reminder', icon: 'reminder', iconChar: '&#9200;', typeLabel: 'Reminder', desc: 'Review Acme Corp tomorrow 9:00 AM', done: false });
+        tray.classList.add('visible');
+        renderTray('pending');
+      }
+    }, 800);
+  }
+}
+</script>
 </body>
 </html>
